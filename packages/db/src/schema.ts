@@ -71,6 +71,10 @@ export const operators = pgTable("operators", {
   arriveMinutesBefore: integer("arrive_minutes_before"), // null = no arrive-early note shown
   feeBearer: feeBearerEnum("fee_bearer").notNull().default("passenger"),
   feeDisplay: feeDisplayEnum("fee_display").notNull().default("itemized"),
+  // true: the fare includes the platform fee and card processing (the operator
+  // pays them). false: checkout adds one booking fee that covers both, so the
+  // operator keeps the full fare (row 36). Replaces feeBearer / feeDisplay.
+  feesIncluded: boolean("fees_included").notNull().default(true),
   cancelWindowHrs: integer("cancel_window_hrs").notNull().default(48),
   settleGraceHrs: integer("settle_grace_hrs").notNull().default(48),
   // Online sales stop this many minutes before departure. A trip can override
@@ -299,6 +303,8 @@ export const bookings = pgTable("bookings", {
   totalCents: integer("total_cents").notNull(),
   platformFeeCents: integer("platform_fee_cents").notNull(),       // $1.50 × ticket count
   groupDiscountCents: integer("group_discount_cents").notNull().default(0),
+  // Added at checkout when the operator's fees aren't included (row 36); part of totalCents.
+  bookingFeeCents: integer("booking_fee_cents").notNull().default(0),
   customerName: text("customer_name"),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),
@@ -343,6 +349,8 @@ export const tickets = pgTable("tickets", {
   // it existed; read it as priceCents then.
   listPriceCents: integer("list_price_cents"),
   feeAmountCents: integer("fee_amount_cents").notNull().default(150), // snapshot at write time
+  // This ticket's share of bookings.booking_fee_cents (row 36); the shares sum to it.
+  bookingFeeCents: integer("booking_fee_cents").notNull().default(0),
   feeStatus: feeStatusEnum("fee_status").notNull().default("held"),
   passengerName: text("passenger_name"),
   qrPayload: text("qr_payload").notNull(),           // encodes ticket id for scanning

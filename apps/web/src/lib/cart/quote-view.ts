@@ -1,7 +1,7 @@
 import { dollars } from "@openboat/utils";
 import { type QuoteState, shownQuote } from "./quote";
 
-/** What the cart UIs show from a quote: the total, the discount and each line's subtotal. */
+/** What the cart UIs show from a quote: the total, the discount, the booking fee and each line's subtotal. */
 export function quoteView(state: QuoteState) {
   const { quote, updating } = shownQuote(state);
   const error = state.status === "error" ? state.message : null;
@@ -11,6 +11,8 @@ export function quoteView(state: QuoteState) {
     updating,
     error,
     discountCents: quote?.discountCents ?? 0,
+    /** Added on top when the operator's fees aren't included (row 36); already in the total. */
+    bookingFeeCents: quote?.bookingFeeCents ?? 0,
     /** A line's list subtotal (before the group discount). */
     lineSubtotal(tripId: string): string {
       const line = quote?.lines.find((l) => l.tripId === tripId);

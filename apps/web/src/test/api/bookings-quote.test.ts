@@ -12,6 +12,7 @@ vi.mock("@/lib/stripe", () => ({
 import { stripe } from "@/lib/stripe";
 import { POST as quote } from "@/app/api/bookings/quote/route";
 import { POST as book } from "@/app/api/bookings/route";
+import { bookingFeeFor } from "@/lib/bookings/price-cart";
 
 let ctx: SeedResult;
 let other: SeedResult;
@@ -103,6 +104,8 @@ describe("POST /api/bookings/quote", () => {
       ],
       listCents: 26000,
       discountCents: 0,
+      // Fees are included unless the operator chooses otherwise (row 36).
+      bookingFeeCents: 0,
       totalCents: 26000,
       ticketCount: 3,
       // The operator's setting, defaulting to 48 hours.
@@ -163,6 +166,45 @@ describe("POST /api/bookings/quote", () => {
     expect(items.reduce((s, i) => s + i.subtotalCents, 0)).toBe(quoted.totalCents);
     for (const line of quoted.lines) {
       expect(items.find((i) => i.tripId === line.tripId)!.subtotalCents).toBe(line.totalCents);
+    }
+  });
+
+  it("quotes and charges the same booking fee when the operator's fees aren't included (row 36)", async () => {
+    await testDb.update(operators).set({ feesIncluded: false }).where(eq(operators.id, ctx.operatorId));
+    try {
+      await testDb
+        .update(vessels)
+        .set({ groupDiscountThreshold: 3, groupDiscountPct: 10 })
+        .where(eq(vessels.id, ctx.vesselId));
+      vi.mocked(stripe.paymentIntents.create).mockResolvedValue({ id: "pi_fee", client_secret: "pi_fee_secret" } as never);
+
+      const cart = [
+        { tripId: ctx.tripId, tickets: [{ ticketType: "adult", quantity: 2 }] },
+        { tripId: oneOffTripId, tickets: [{ ticketType: "child", quantity: 1 }] },
+      ];
+      const quoted = await (await quote(req("/api/bookings/quote", { cart }))).json();
+      // $100 × 2 + $60 = $260, 10% off = $234; the fee is grossed up once on the whole cart.
+      expect(quoted.discountCents).toBe(2600);
+      expect(quoted.bookingFeeCents).toBe(bookingFeeFor(23400, 3));
+      expect(quoted.totalCents).toBe(23400 + quoted.bookingFeeCents);
+
+      const booked = await book(req("/api/bookings", { cart, customerEmail: "fee@test.com", customerName: "Fee Test" }));
+      expect(booked.status).toBe(200);
+      const data = await booked.json();
+      expect(data.totalCents).toBe(quoted.totalCents);
+      expect(data.bookingFeeCents).toBe(quoted.bookingFeeCents);
+
+      const piArgs = vi.mocked(stripe.paymentIntents.create).mock.calls[0][0]!;
+      expect(piArgs.amount).toBe(quoted.totalCents);
+      expect(piArgs.application_fee_amount).toBe(3 * 150);
+
+      // Line subtotals stay the fares; the tickets' fee shares add up to the fee.
+      const items = await testDb.select().from(bookingItems).where(eq(bookingItems.bookingId, data.bookingId));
+      expect(items.reduce((s, i) => s + i.subtotalCents, 0)).toBe(23400);
+      const rows = await testDb.select().from(tickets).where(eq(tickets.bookingId, data.bookingId));
+      expect(rows.reduce((s, t) => s + t.bookingFeeCents, 0)).toBe(quoted.bookingFeeCents);
+    } finally {
+      await testDb.update(operators).set({ feesIncluded: true }).where(eq(operators.id, ctx.operatorId));
     }
   });
 

@@ -254,10 +254,14 @@ describe("POST /api/admin/trips/[tripId]/cancel", () => {
 // booking (pending → held, confirmed → live) unless a ticket says otherwise.
 async function seedBookingOn(
   status: "pending" | "confirmed",
-  legs: { tripId: string; tickets: { priceCents: number; status?: "held" | "live" | "refunded" }[] }[],
+  legs: {
+    tripId: string;
+    tickets: { priceCents: number; bookingFeeCents?: number; status?: "held" | "live" | "refunded" }[];
+  }[],
 ) {
   const piId = `pi_test_${randomUUID().slice(0, 8)}`;
-  const total = legs.flatMap((l) => l.tickets).reduce((n, t) => n + t.priceCents, 0);
+  const bookingFee = legs.flatMap((l) => l.tickets).reduce((n, t) => n + (t.bookingFeeCents ?? 0), 0);
+  const total = legs.flatMap((l) => l.tickets).reduce((n, t) => n + t.priceCents, 0) + bookingFee;
   const [booking] = await testDb
     .insert(bookings)
     .values({
@@ -265,6 +269,7 @@ async function seedBookingOn(
       confirmationCode: randomUUID().slice(0, 6).toUpperCase(),
       status,
       totalCents: total,
+      bookingFeeCents: bookingFee,
       platformFeeCents: 150,
       customerEmail: `test-${randomUUID().slice(0, 6)}@test.com`,
       stripePaymentIntentId: piId,
@@ -289,6 +294,7 @@ async function seedBookingOn(
         operatorId: ctx.operatorId,
         ticketType: "adult",
         priceCents: t.priceCents,
+        bookingFeeCents: t.bookingFeeCents ?? 0,
         feeAmountCents: 150,
         status: ticketStatus,
         voided: ticketStatus === "refunded",
@@ -397,6 +403,23 @@ describe("trip cancel settles every booking on the trip (row 9)", () => {
     const statuses = await ticketStatuses(bookingId);
     expect(statuses.filter((t) => t.tripId === tripId).map((t) => t.status)).toEqual(["refunded", "refunded"]);
     expect(statuses.filter((t) => t.tripId === otherTripId).map((t) => t.status)).toEqual(["live"]);
+  });
+
+  it("refunds this trip's tickets with their whole share of the booking fee (row 36)", async () => {
+    const tripId = await seedFreshTrip("scheduled", 18);
+    const otherTripId = await seedFreshTrip("scheduled", 19);
+    const { piId } = await seedBookingOn("confirmed", [
+      { tripId, tickets: [{ priceCents: 16000, bookingFeeCents: 641 }, { priceCents: 16000, bookingFeeCents: 640 }] },
+      { tripId: otherTripId, tickets: [{ priceCents: 16000, bookingFeeCents: 640 }] },
+    ]);
+
+    const { POST } = await import("@/app/api/admin/trips/[tripId]/cancel/route");
+    await POST(postReq(tripId), { params: { tripId } });
+    // The operator cancelled: everything paid for these two tickets comes back.
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_intent: piId, amount: 32000 + 641 + 640 }),
+      expect.anything(),
+    );
   });
 
   it("doesn't refund again a ticket refunded on its own earlier (P4-2)", async () => {

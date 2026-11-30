@@ -126,10 +126,16 @@ async function settleBooking(
   if (refunded.length === 0) return { kind: "none" };
   await giveBackSeatsForTickets(tx, operatorId, refunded, "trip_cancel");
 
-  // What the tickets just refunded paid, net of any discount. A ticket
-  // refunded on its own earlier wasn't live, so it isn't refunded again.
+  // What the tickets just refunded paid, net of any discount, with their
+  // whole share of any booking fee: the operator cancelled, so the passenger
+  // gets back everything they paid for them (row 36). A ticket refunded on its
+  // own earlier wasn't live, so it isn't refunded again.
   const paid = await tx
-    .select({ priceCents: tickets.priceCents, feeCents: tickets.feeAmountCents })
+    .select({
+      priceCents: tickets.priceCents,
+      bookingFeeCents: tickets.bookingFeeCents,
+      feeCents: tickets.feeAmountCents,
+    })
     .from(tickets)
     .where(and(inArray(tickets.id, refunded.map((t) => t.id)), eq(tickets.operatorId, operatorId)));
   const left = await tx
@@ -138,7 +144,7 @@ async function settleBooking(
     .where(and(eq(tickets.bookingId, bookingId), eq(tickets.operatorId, operatorId), holdsSeat));
 
   const plan = planBookingRefund(
-    paid.map((t) => t.priceCents),
+    paid.map((t) => t.priceCents + t.bookingFeeCents),
     left.length,
   );
   // Exactly these tickets' platform fees are refunded, from the platform, as

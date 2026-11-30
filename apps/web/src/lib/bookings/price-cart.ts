@@ -3,8 +3,13 @@
 // serves the same result to the checkout before any seat is held (P8-3), so
 // the amount shown is the amount charged.
 
-/** The platform's fee, $1.50 per ticket, taken out of the operator's share. */
+/** The platform's fee, $1.50 per ticket: the PaymentIntent's application fee. */
 export const PLATFORM_FEE_CENTS = 150;
+
+// Stripe's standard US card rate, which the booking fee covers (row 36). The
+// operator pays it on the whole charge, from their own account (row 32).
+const CARD_RATE_PER_MILLE = 29; // 2.9%
+const CARD_FIXED_CENTS = 30; // per charge, not per ticket
 
 // A group discount outside these bounds is treated as no discount (P7-5): at
 // 100% or more the total is $0 or negative, and well before that the fee
@@ -47,6 +52,8 @@ export type PricedTicket = {
   /** What this ticket's share of the charge is: list price minus its share of the discount. */
   netCents: number;
   feeCents: number;
+  /** This ticket's share of the booking fee: its platform fee plus its share of the rest. 0 when fees are included. */
+  bookingFeeCents: number;
 };
 
 export type PricedFare = {
@@ -71,11 +78,20 @@ export type PricedCart = {
   lines: PricedLine[];
   listCents: number;
   discountCents: number;
-  /** The amount charged. Equals the sum of every line's netCents. */
+  /**
+   * Added at checkout when the operator's fees aren't included; 0 when they
+   * are. Equals the sum of every ticket's bookingFeeCents.
+   */
+  bookingFeeCents: number;
+  /** The amount charged: the sum of every line's netCents, plus bookingFeeCents. */
   totalCents: number;
+  /** The platform's fee: $1.50 per ticket, whichever way the fees are shown. */
   feeCents: number;
   ticketCount: number;
 };
+
+/** The operator's choice (operators.fees_included, row 36). */
+export type FeeSetting = { feesIncluded: boolean };
 
 export class PricingError extends Error {
   constructor(
@@ -158,6 +174,25 @@ function allocate(amount: number, weights: number[]): number[] {
   return shares;
 }
 
+/** Stripe's fee on a charge at its standard US card rate: an estimate, for display. */
+export function cardProcessingCents(chargeCents: number): number {
+  return Math.round((chargeCents * CARD_RATE_PER_MILLE) / 1000) + CARD_FIXED_CENTS;
+}
+
+/**
+ * The booking fee on a charge whose fares come to `faresCents`, when the
+ * operator's fees aren't included: enough that after the platform's fee and
+ * Stripe's 2.9% + 30¢ of the whole charge, the operator keeps the fares.
+ * Rounded up to the cent. The whole cart is grossed up once, because the 30¢
+ * is per charge: $160 → $6.64; four $40 tickets → $11.27, not 4 × $3.05.
+ */
+export function bookingFeeFor(faresCents: number, ticketCount: number): number {
+  const needed = faresCents + PLATFORM_FEE_CENTS * ticketCount + CARD_FIXED_CENTS;
+  // Integer ceiling of needed / (1 − 2.9%).
+  const charge = Math.ceil((needed * 1000) / (1000 - CARD_RATE_PER_MILLE));
+  return charge - faresCents;
+}
+
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -170,10 +205,20 @@ function compare(a: string, b: string): number {
  * by list price, so every ticket's net is whole cents and the nets sum to
  * the total. The result doesn't depend on the order of the cart.
  *
+ * When the operator's fees aren't included, a booking fee (bookingFeeFor) is
+ * added on top of the fares and split across the tickets: each carries its
+ * own $1.50 plus a share of the rest by its net fare, so a refund can find
+ * what that ticket paid.
+ *
  * Throws PricingError for a trip or fare it can't price (400) and for a total
  * that can't be charged (422).
  */
-export function priceCart(cart: CartInput, trips: PricingTrip[], book: PriceBook): PricedCart {
+export function priceCart(
+  cart: CartInput,
+  trips: PricingTrip[],
+  book: PriceBook,
+  { feesIncluded }: FeeSetting,
+): PricedCart {
   const tripById = new Map(trips.map((t) => [t.id, t]));
   const ordered = [...cart]
     .sort((a, b) => compare(a.tripId, b.tripId))
@@ -192,7 +237,13 @@ export function priceCart(cart: CartInput, trips: PricingTrip[], book: PriceBook
       }
       fares.push({ ticketType: t.ticketType, quantity: t.quantity, unitListCents: unit, listCents: unit * t.quantity });
       for (let n = 0; n < t.quantity; n++) {
-        tickets.push({ ticketType: t.ticketType, listCents: unit, netCents: unit, feeCents: PLATFORM_FEE_CENTS });
+        tickets.push({
+          ticketType: t.ticketType,
+          listCents: unit,
+          netCents: unit,
+          feeCents: PLATFORM_FEE_CENTS,
+          bookingFeeCents: 0,
+        });
       }
     }
     const listCents = fares.reduce((s, f) => s + f.listCents, 0);
@@ -220,20 +271,30 @@ export function priceCart(cart: CartInput, trips: PricingTrip[], book: PriceBook
   }
 
   const listCents = lines.reduce((s, l) => s + l.listCents, 0);
-  const totalCents = lines.reduce((s, l) => s + l.netCents, 0);
+  const faresCents = lines.reduce((s, l) => s + l.netCents, 0);
   const ticketCount = lines.reduce((s, l) => s + l.tickets.length, 0);
   const feeCents = PLATFORM_FEE_CENTS * ticketCount;
 
   // Stripe rejects a PaymentIntent whose application fee exceeds its amount.
-  if (ticketCount === 0 || totalCents <= 0 || feeCents > totalCents) {
+  if (ticketCount === 0 || faresCents <= 0 || (feesIncluded && feeCents > faresCents)) {
     throw new PricingError("These tickets can't be booked online. Please call the office.", 422);
+  }
+
+  const bookingFeeCents = feesIncluded ? 0 : bookingFeeFor(faresCents, ticketCount);
+  if (bookingFeeCents > 0) {
+    const allTickets = lines.flatMap((l) => l.tickets);
+    const rest = allocate(bookingFeeCents - feeCents, allTickets.map((t) => t.netCents));
+    allTickets.forEach((t, i) => {
+      t.bookingFeeCents = t.feeCents + rest[i];
+    });
   }
 
   return {
     lines: lines.map(({ vesselId: _vesselId, ...line }) => line),
     listCents,
-    discountCents: listCents - totalCents,
-    totalCents,
+    discountCents: listCents - faresCents,
+    bookingFeeCents,
+    totalCents: faresCents + bookingFeeCents,
     feeCents,
     ticketCount,
   };

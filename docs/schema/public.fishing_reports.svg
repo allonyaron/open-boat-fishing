@@ -52,76 +52,79 @@
 <!-- public.operators -->
 <g id="node2" class="node">
 <title>public.operators</title>
-<polygon fill="#efefef" stroke="none" points="43.2,-720.8 43.2,-756.4 316.34,-756.4 316.34,-720.8 43.2,-720.8"/>
-<polygon fill="none" stroke="black" points="43.2,-720.8 43.2,-756.4 316.34,-756.4 316.34,-720.8 43.2,-720.8"/>
-<text text-anchor="start" x="59.3" y="-734.2" font-family="Arial Bold" font-size="18.00">public.operators</text>
-<text text-anchor="start" x="175.76" y="-734.2" font-family="Arial" font-size="14.00">    </text>
-<text text-anchor="start" x="206.88" y="-734.2" font-family="Arial" font-size="14.00" fill="#666666">[BASE TABLE]</text>
-<polygon fill="none" stroke="black" points="43.2,-690 43.2,-720.8 316.34,-720.8 316.34,-690 43.2,-690"/>
-<text text-anchor="start" x="50.2" y="-702.2" font-family="Arial" font-size="14.00">id </text>
-<text text-anchor="start" x="64.99" y="-702.2" font-family="Arial" font-size="14.00" fill="#666666">[uuid]</text>
-<polygon fill="none" stroke="black" points="43.2,-659.2 43.2,-690 316.34,-690 316.34,-659.2 43.2,-659.2"/>
-<text text-anchor="start" x="50.2" y="-671.4" font-family="Arial" font-size="14.00">name </text>
-<text text-anchor="start" x="89.11" y="-671.4" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-628.4 43.2,-659.2 316.34,-659.2 316.34,-628.4 43.2,-628.4"/>
-<text text-anchor="start" x="50.2" y="-640.6" font-family="Arial" font-size="14.00">slug </text>
-<text text-anchor="start" x="79.77" y="-640.6" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-597.6 43.2,-628.4 316.34,-628.4 316.34,-597.6 43.2,-597.6"/>
-<text text-anchor="start" x="50.2" y="-609.8" font-family="Arial" font-size="14.00">stripe_account_id </text>
-<text text-anchor="start" x="163.83" y="-609.8" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-566.8 43.2,-597.6 316.34,-597.6 316.34,-566.8 43.2,-566.8"/>
-<text text-anchor="start" x="50.2" y="-579" font-family="Arial" font-size="14.00">stripe_onboarding_complete </text>
-<text text-anchor="start" x="230.76" y="-579" font-family="Arial" font-size="14.00" fill="#666666">[boolean]</text>
-<polygon fill="none" stroke="black" points="43.2,-536 43.2,-566.8 316.34,-566.8 316.34,-536 43.2,-536"/>
-<text text-anchor="start" x="50.2" y="-548.2" font-family="Arial" font-size="14.00">email_from </text>
-<text text-anchor="start" x="123.33" y="-548.2" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-505.2 43.2,-536 316.34,-536 316.34,-505.2 43.2,-505.2"/>
-<text text-anchor="start" x="50.2" y="-517.4" font-family="Arial" font-size="14.00">email_domain </text>
-<text text-anchor="start" x="141.25" y="-517.4" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-474.4 43.2,-505.2 316.34,-505.2 316.34,-474.4 43.2,-474.4"/>
-<text text-anchor="start" x="50.2" y="-486.6" font-family="Arial" font-size="14.00">twilio_from_number </text>
-<text text-anchor="start" x="176.25" y="-486.6" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-443.6 43.2,-474.4 316.34,-474.4 316.34,-443.6 43.2,-443.6"/>
-<text text-anchor="start" x="50.2" y="-455.8" font-family="Arial" font-size="14.00">terms_url </text>
-<text text-anchor="start" x="112.43" y="-455.8" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-412.8 43.2,-443.6 316.34,-443.6 316.34,-412.8 43.2,-412.8"/>
-<text text-anchor="start" x="50.2" y="-425" font-family="Arial" font-size="14.00">created_at </text>
-<text text-anchor="start" x="120.25" y="-425" font-family="Arial" font-size="14.00" fill="#666666">[timestamp without time zone]</text>
-<polygon fill="none" stroke="black" points="43.2,-382 43.2,-412.8 316.34,-412.8 316.34,-382 43.2,-382"/>
-<text text-anchor="start" x="50.2" y="-394.2" font-family="Arial" font-size="14.00">updated_at </text>
-<text text-anchor="start" x="124.16" y="-394.2" font-family="Arial" font-size="14.00" fill="#666666">[timestamp without time zone]</text>
-<polygon fill="none" stroke="black" points="43.2,-351.2 43.2,-382 316.34,-382 316.34,-351.2 43.2,-351.2"/>
-<text text-anchor="start" x="50.2" y="-363.4" font-family="Arial" font-size="14.00">fee_bearer </text>
-<text text-anchor="start" x="121.81" y="-363.4" font-family="Arial" font-size="14.00" fill="#666666">[fee_bearer]</text>
-<polygon fill="none" stroke="black" points="43.2,-320.4 43.2,-351.2 316.34,-351.2 316.34,-320.4 43.2,-320.4"/>
-<text text-anchor="start" x="50.2" y="-332.6" font-family="Arial" font-size="14.00">fee_display </text>
-<text text-anchor="start" x="124.92" y="-332.6" font-family="Arial" font-size="14.00" fill="#666666">[fee_display]</text>
-<polygon fill="none" stroke="black" points="43.2,-289.6 43.2,-320.4 316.34,-320.4 316.34,-289.6 43.2,-289.6"/>
-<text text-anchor="start" x="50.2" y="-301.8" font-family="Arial" font-size="14.00">cancel_window_hrs </text>
-<text text-anchor="start" x="176.27" y="-301.8" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
-<polygon fill="none" stroke="black" points="43.2,-258.8 43.2,-289.6 316.34,-289.6 316.34,-258.8 43.2,-258.8"/>
-<text text-anchor="start" x="50.2" y="-271" font-family="Arial" font-size="14.00">settle_grace_hrs </text>
-<text text-anchor="start" x="157.59" y="-271" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
-<polygon fill="none" stroke="black" points="43.2,-228 43.2,-258.8 316.34,-258.8 316.34,-228 43.2,-228"/>
-<text text-anchor="start" x="50.2" y="-240.2" font-family="Arial" font-size="14.00">phone </text>
-<text text-anchor="start" x="93.02" y="-240.2" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-197.2 43.2,-228 316.34,-228 316.34,-197.2 43.2,-197.2"/>
-<text text-anchor="start" x="50.2" y="-209.4" font-family="Arial" font-size="14.00">dock_address </text>
-<text text-anchor="start" x="141.25" y="-209.4" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-166.4 43.2,-197.2 316.34,-197.2 316.34,-166.4 43.2,-166.4"/>
-<text text-anchor="start" x="50.2" y="-178.6" font-family="Arial" font-size="14.00">dock_maps_url </text>
-<text text-anchor="start" x="149.03" y="-178.6" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
-<polygon fill="none" stroke="black" points="43.2,-135.6 43.2,-166.4 316.34,-166.4 316.34,-135.6 43.2,-135.6"/>
-<text text-anchor="start" x="50.2" y="-147.8" font-family="Arial" font-size="14.00">arrive_minutes_before </text>
-<text text-anchor="start" x="193.39" y="-147.8" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
-<polygon fill="none" stroke="black" points="43.2,-104.8 43.2,-135.6 316.34,-135.6 316.34,-104.8 43.2,-104.8"/>
-<text text-anchor="start" x="50.2" y="-117" font-family="Arial" font-size="14.00">online_cutoff_minutes </text>
-<text text-anchor="start" x="190.29" y="-117" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
+<polygon fill="#efefef" stroke="none" points="43.2,-736.2 43.2,-771.8 316.34,-771.8 316.34,-736.2 43.2,-736.2"/>
+<polygon fill="none" stroke="black" points="43.2,-736.2 43.2,-771.8 316.34,-771.8 316.34,-736.2 43.2,-736.2"/>
+<text text-anchor="start" x="59.3" y="-749.6" font-family="Arial Bold" font-size="18.00">public.operators</text>
+<text text-anchor="start" x="175.76" y="-749.6" font-family="Arial" font-size="14.00">    </text>
+<text text-anchor="start" x="206.88" y="-749.6" font-family="Arial" font-size="14.00" fill="#666666">[BASE TABLE]</text>
+<polygon fill="none" stroke="black" points="43.2,-705.4 43.2,-736.2 316.34,-736.2 316.34,-705.4 43.2,-705.4"/>
+<text text-anchor="start" x="50.2" y="-717.6" font-family="Arial" font-size="14.00">id </text>
+<text text-anchor="start" x="64.99" y="-717.6" font-family="Arial" font-size="14.00" fill="#666666">[uuid]</text>
+<polygon fill="none" stroke="black" points="43.2,-674.6 43.2,-705.4 316.34,-705.4 316.34,-674.6 43.2,-674.6"/>
+<text text-anchor="start" x="50.2" y="-686.8" font-family="Arial" font-size="14.00">name </text>
+<text text-anchor="start" x="89.11" y="-686.8" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-643.8 43.2,-674.6 316.34,-674.6 316.34,-643.8 43.2,-643.8"/>
+<text text-anchor="start" x="50.2" y="-656" font-family="Arial" font-size="14.00">slug </text>
+<text text-anchor="start" x="79.77" y="-656" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-613 43.2,-643.8 316.34,-643.8 316.34,-613 43.2,-613"/>
+<text text-anchor="start" x="50.2" y="-625.2" font-family="Arial" font-size="14.00">stripe_account_id </text>
+<text text-anchor="start" x="163.83" y="-625.2" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-582.2 43.2,-613 316.34,-613 316.34,-582.2 43.2,-582.2"/>
+<text text-anchor="start" x="50.2" y="-594.4" font-family="Arial" font-size="14.00">stripe_onboarding_complete </text>
+<text text-anchor="start" x="230.76" y="-594.4" font-family="Arial" font-size="14.00" fill="#666666">[boolean]</text>
+<polygon fill="none" stroke="black" points="43.2,-551.4 43.2,-582.2 316.34,-582.2 316.34,-551.4 43.2,-551.4"/>
+<text text-anchor="start" x="50.2" y="-563.6" font-family="Arial" font-size="14.00">email_from </text>
+<text text-anchor="start" x="123.33" y="-563.6" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-520.6 43.2,-551.4 316.34,-551.4 316.34,-520.6 43.2,-520.6"/>
+<text text-anchor="start" x="50.2" y="-532.8" font-family="Arial" font-size="14.00">email_domain </text>
+<text text-anchor="start" x="141.25" y="-532.8" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-489.8 43.2,-520.6 316.34,-520.6 316.34,-489.8 43.2,-489.8"/>
+<text text-anchor="start" x="50.2" y="-502" font-family="Arial" font-size="14.00">twilio_from_number </text>
+<text text-anchor="start" x="176.25" y="-502" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-459 43.2,-489.8 316.34,-489.8 316.34,-459 43.2,-459"/>
+<text text-anchor="start" x="50.2" y="-471.2" font-family="Arial" font-size="14.00">terms_url </text>
+<text text-anchor="start" x="112.43" y="-471.2" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-428.2 43.2,-459 316.34,-459 316.34,-428.2 43.2,-428.2"/>
+<text text-anchor="start" x="50.2" y="-440.4" font-family="Arial" font-size="14.00">created_at </text>
+<text text-anchor="start" x="120.25" y="-440.4" font-family="Arial" font-size="14.00" fill="#666666">[timestamp without time zone]</text>
+<polygon fill="none" stroke="black" points="43.2,-397.4 43.2,-428.2 316.34,-428.2 316.34,-397.4 43.2,-397.4"/>
+<text text-anchor="start" x="50.2" y="-409.6" font-family="Arial" font-size="14.00">updated_at </text>
+<text text-anchor="start" x="124.16" y="-409.6" font-family="Arial" font-size="14.00" fill="#666666">[timestamp without time zone]</text>
+<polygon fill="none" stroke="black" points="43.2,-366.6 43.2,-397.4 316.34,-397.4 316.34,-366.6 43.2,-366.6"/>
+<text text-anchor="start" x="50.2" y="-378.8" font-family="Arial" font-size="14.00">fee_bearer </text>
+<text text-anchor="start" x="121.81" y="-378.8" font-family="Arial" font-size="14.00" fill="#666666">[fee_bearer]</text>
+<polygon fill="none" stroke="black" points="43.2,-335.8 43.2,-366.6 316.34,-366.6 316.34,-335.8 43.2,-335.8"/>
+<text text-anchor="start" x="50.2" y="-348" font-family="Arial" font-size="14.00">fee_display </text>
+<text text-anchor="start" x="124.92" y="-348" font-family="Arial" font-size="14.00" fill="#666666">[fee_display]</text>
+<polygon fill="none" stroke="black" points="43.2,-305 43.2,-335.8 316.34,-335.8 316.34,-305 43.2,-305"/>
+<text text-anchor="start" x="50.2" y="-317.2" font-family="Arial" font-size="14.00">cancel_window_hrs </text>
+<text text-anchor="start" x="176.27" y="-317.2" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
+<polygon fill="none" stroke="black" points="43.2,-274.2 43.2,-305 316.34,-305 316.34,-274.2 43.2,-274.2"/>
+<text text-anchor="start" x="50.2" y="-286.4" font-family="Arial" font-size="14.00">settle_grace_hrs </text>
+<text text-anchor="start" x="157.59" y="-286.4" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
+<polygon fill="none" stroke="black" points="43.2,-243.4 43.2,-274.2 316.34,-274.2 316.34,-243.4 43.2,-243.4"/>
+<text text-anchor="start" x="50.2" y="-255.6" font-family="Arial" font-size="14.00">phone </text>
+<text text-anchor="start" x="93.02" y="-255.6" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-212.6 43.2,-243.4 316.34,-243.4 316.34,-212.6 43.2,-212.6"/>
+<text text-anchor="start" x="50.2" y="-224.8" font-family="Arial" font-size="14.00">dock_address </text>
+<text text-anchor="start" x="141.25" y="-224.8" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-181.8 43.2,-212.6 316.34,-212.6 316.34,-181.8 43.2,-181.8"/>
+<text text-anchor="start" x="50.2" y="-194" font-family="Arial" font-size="14.00">dock_maps_url </text>
+<text text-anchor="start" x="149.03" y="-194" font-family="Arial" font-size="14.00" fill="#666666">[text]</text>
+<polygon fill="none" stroke="black" points="43.2,-151 43.2,-181.8 316.34,-181.8 316.34,-151 43.2,-151"/>
+<text text-anchor="start" x="50.2" y="-163.2" font-family="Arial" font-size="14.00">arrive_minutes_before </text>
+<text text-anchor="start" x="193.39" y="-163.2" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
+<polygon fill="none" stroke="black" points="43.2,-120.2 43.2,-151 316.34,-151 316.34,-120.2 43.2,-120.2"/>
+<text text-anchor="start" x="50.2" y="-132.4" font-family="Arial" font-size="14.00">online_cutoff_minutes </text>
+<text text-anchor="start" x="190.29" y="-132.4" font-family="Arial" font-size="14.00" fill="#666666">[integer]</text>
+<polygon fill="none" stroke="black" points="43.2,-89.4 43.2,-120.2 316.34,-120.2 316.34,-89.4 43.2,-89.4"/>
+<text text-anchor="start" x="50.2" y="-101.6" font-family="Arial" font-size="14.00">fees_included </text>
+<text text-anchor="start" x="140.49" y="-101.6" font-family="Arial" font-size="14.00" fill="#666666">[boolean]</text>
 </g>
 <!-- public.fishing_reports&#45;&gt;public.operators -->
 <g id="edge1" class="edge">
 <title>public.fishing_reports:operator_id&#45;&gt;public.operators:id</title>
-<path fill="none" stroke="black" d="M608,-1205.02C430.32,-1198.68 453.25,-1026.2 368.77,-861.2 335.54,-796.29 390.26,-705.4 317.34,-705.4"/>
+<path fill="none" stroke="black" d="M608,-1205.02C430.42,-1198.62 455.9,-1024.82 368.77,-861.2 337.54,-802.54 383.8,-720.8 317.34,-720.8"/>
 <polygon fill="black" stroke="black" points="607.96,-1205.02 617.88,-1209.69 613.29,-1205.11 617.62,-1205.19 617.62,-1205.19 617.62,-1205.19 613.29,-1205.11 618.03,-1200.69 607.96,-1205.02"/>
 <text text-anchor="start" x="352.32" y="-1215.2" font-family="Arial" font-size="10.00">FOREIGN KEY (operator_id) REFERENCES operators(id)</text>
 </g>

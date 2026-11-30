@@ -39,7 +39,8 @@ beforeEach(() => {
   vi.mocked(stripe.refunds.create).mockResolvedValue({ id: "re_test_mock" } as any);
 });
 
-async function seedRefundableBooking(opts: { voided?: boolean } = {}) {
+async function seedRefundableBooking(opts: { voided?: boolean; bookingFeeCents?: number } = {}) {
+  const bookingFeeCents = opts.bookingFeeCents ?? 0;
   const piId = `pi_test_${randomUUID().slice(0, 8)}`;
   const [booking] = await testDb
     .insert(bookings)
@@ -47,7 +48,8 @@ async function seedRefundableBooking(opts: { voided?: boolean } = {}) {
       operatorId: ctx.operatorId,
       confirmationCode: randomUUID().slice(0, 6).toUpperCase(),
       status: "confirmed",
-      totalCents: 10000,
+      totalCents: 10000 + bookingFeeCents,
+      bookingFeeCents,
       platformFeeCents: 150,
       customerEmail: `test-${randomUUID().slice(0, 6)}@test.com`,
       stripePaymentIntentId: piId,
@@ -73,6 +75,7 @@ async function seedRefundableBooking(opts: { voided?: boolean } = {}) {
       operatorId: ctx.operatorId,
       ticketType: "adult",
       priceCents: 10000,
+      bookingFeeCents,
       feeAmountCents: 150,
       qrPayload: randomUUID(),
       status: opts.voided ? "refunded" : "live",
@@ -84,7 +87,7 @@ async function seedRefundableBooking(opts: { voided?: boolean } = {}) {
     bookingId: booking.id,
     operatorId: ctx.operatorId,
     stripePaymentIntentId: piId,
-    amountCents: 10000,
+    amountCents: 10000 + bookingFeeCents,
     applicationFeeCents: 150,
     status: "succeeded",
   });
@@ -187,6 +190,20 @@ describe("POST /api/admin/tickets/[ticketId]/refund", () => {
       .from(trips)
       .where(eq(trips.id, ctx.tripId));
     expect(tripAfter.seatsRemaining).toBe(tripBefore.seatsRemaining + 1);
+  });
+
+  it("refunds the fare and the $1.50 of a booking fee added on top, not the card processing (row 36)", async () => {
+    // $100 fare + $4.53 booking fee: $1.50 platform fee + $3.03 card processing.
+    const { ticketId } = await seedRefundableBooking({ bookingFeeCents: 453 });
+
+    const { POST } = await import("@/app/api/admin/tickets/[ticketId]/refund/route");
+    const res = await POST(postReq(ticketId), { params: { ticketId } });
+    expect(res.status).toBe(200);
+    expect((await res.json()).refundedCents).toBe(10150);
+    expect(stripe.refunds.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ amount: 10150, metadata: expect.objectContaining({ ticketId }) }),
+      expect.anything(),
+    );
   });
 
   it("refunds the ticket and queues the money when Stripe is unreachable", async () => {
