@@ -5,6 +5,8 @@ export type TicketData = {
   id: string;
   ticketType: "adult" | "child" | "senior";
   priceCents: number;
+  /** What refunding this ticket pays back: its price, plus $1.50 of any booking fee (row 36). */
+  refundCents: number;
   /** Only `live` can board or be refunded. */
   status: TicketStatus;
   passengerName: string | null;

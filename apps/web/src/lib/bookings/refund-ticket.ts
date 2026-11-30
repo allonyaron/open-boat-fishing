@@ -8,6 +8,18 @@ import type { RequestContext } from "@/lib/request-context";
 import { moveTickets } from "@/lib/tickets/lifecycle";
 import { isTicketLive } from "@/lib/tickets/status";
 
+/**
+ * What the office's refund of one ticket pays back: what the ticket paid and,
+ * when a booking fee was added on top (row 36), its $1.50 platform fee part
+ * but not the card-processing part, which Stripe keeps on a refund (decided,
+ * user 2026-11-30: a refund the passenger asked for leaves the operator
+ * whole; a trip the operator cancels refunds all of it). The refund dialog
+ * shows this same figure.
+ */
+export function officeRefundCents(ticket: { priceCents: number; bookingFeeCents: number; feeAmountCents: number }): number {
+  return ticket.priceCents + Math.min(ticket.bookingFeeCents, ticket.feeAmountCents);
+}
+
 export type RefundTicketResult =
   | { kind: "not_found" }
   | { kind: "unpaid" }
@@ -18,12 +30,9 @@ export type RefundTicketResult =
 /**
  * The office's per-ticket refund: the ticket is refunded, its seat comes
  * back and the refund is queued in one transaction, with who did it (row 12).
- * Refunds what the ticket paid (its share of the charge, net of any group
- * discount; P2-2), not its list price, on the operator's account (row 32).
- * When a booking fee was added on top (row 36), its $1.50 platform fee part
- * comes back too but not the card-processing part, which Stripe keeps on a
- * refund (decided, user 2026-11-30: a refund the passenger asked for leaves
- * the operator whole; a trip the operator cancels refunds all of it).
+ * Refunds officeRefundCents: what the ticket paid (net of any group
+ * discount; P2-2, not its list price) plus $1.50 of any booking fee, on the
+ * operator's account (row 32).
  * The ticket's platform fee is refunded exactly, from the platform, by the
  * fee's id or, until the payment has it, by its charge.
  * The caller sends the queued commands after this returns.
@@ -49,7 +58,7 @@ export async function refundTicket(
   const feeOrChargeId = payment.applicationFeeId ?? payment.stripeChargeId;
   const hasExactFee = !!feeOrChargeId;
   const paymentIntentId = booking.stripePaymentIntentId;
-  const refundCents = ticket.priceCents + Math.min(ticket.bookingFeeCents, ticket.feeAmountCents);
+  const refundCents = officeRefundCents(ticket);
 
   // The refund is recorded before Stripe is asked, so it can't be lost or
   // sent twice (row 10). The move is conditional, so a second submit queues

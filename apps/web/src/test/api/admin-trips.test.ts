@@ -218,6 +218,14 @@ describe("GET /api/admin/trips/[tripId]", () => {
     expect(body.trip).toMatchObject({ id: ctx.tripId });
     expect(Array.isArray(body.bookings)).toBe(true);
   });
+  it("says what refunding each ticket pays back: its price, plus $1.50 of a booking fee added on top (row 36)", async () => {
+    const { bookingId } = await seedBooking(ctx, { status: "confirmed" });
+    await testDb.update(tickets).set({ bookingFeeCents: 453 }).where(eq(tickets.bookingId, bookingId));
+    const { GET } = await import("@/app/api/admin/trips/[tripId]/route");
+    const body = await (await GET(getReq(`/api/admin/trips/${ctx.tripId}`), { params: { tripId: ctx.tripId } })).json();
+    const ticket = body.bookings.find((b: { id: string }) => b.id === bookingId).tickets[0];
+    expect(ticket.refundCents).toBe(ticket.priceCents + 150);
+  });
 });
 
 describe("PATCH /api/admin/trips/[tripId] — capacity", () => {
