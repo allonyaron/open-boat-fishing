@@ -5,20 +5,9 @@ import { recordAudit } from "@/lib/audit";
 import { giveBackSeatsForTickets } from "@/lib/inventory/seats";
 import { queueFeeRefund, queueRefund } from "@/lib/payments/commands";
 import type { RequestContext } from "@/lib/request-context";
+import { keepFeesOnRefund } from "@/lib/settle-trips";
 import { moveTickets } from "@/lib/tickets/lifecycle";
 import { isTicketLive } from "@/lib/tickets/status";
-
-/**
- * What the office's refund of one ticket pays back: what the ticket paid and,
- * when a booking fee was added on top (row 36), its $1.50 platform fee part
- * but not the card-processing part, which Stripe keeps on a refund (decided,
- * user 2026-11-30: a refund the passenger asked for leaves the operator
- * whole; a trip the operator cancels refunds all of it). The refund dialog
- * shows this same figure.
- */
-export function officeRefundCents(ticket: { priceCents: number; bookingFeeCents: number; feeAmountCents: number }): number {
-  return ticket.priceCents + Math.min(ticket.bookingFeeCents, ticket.feeAmountCents);
-}
 
 export type RefundTicketResult =
   | { kind: "not_found" }
@@ -30,11 +19,15 @@ export type RefundTicketResult =
 /**
  * The office's per-ticket refund: the ticket is refunded, its seat comes
  * back and the refund is queued in one transaction, with who did it (row 12).
- * Refunds officeRefundCents: what the ticket paid (net of any group
- * discount; P2-2, not its list price) plus $1.50 of any booking fee, on the
- * operator's account (row 32).
- * The ticket's platform fee is refunded exactly, from the platform, by the
- * fee's id or, until the payment has it, by its charge.
+ * Refunds the ticket's price (net of any group discount; P2-2), not its list
+ * price, on the operator's account (row 32).
+ *
+ * Fees in the fare: the ticket's platform fee is refunded exactly, from the
+ * platform to the operator, by the fee's id or, until the payment has it, by
+ * its charge. Booking fee added on top (row 36): the booking fee isn't
+ * refunded and the platform keeps its $1.50, so the operator ends even
+ * (decided, user 2026-12-04: "non-refundable unless the operator cancels";
+ * a trip cancel refunds it).
  * The caller sends the queued commands after this returns.
  */
 export async function refundTicket(
@@ -58,7 +51,8 @@ export async function refundTicket(
   const feeOrChargeId = payment.applicationFeeId ?? payment.stripeChargeId;
   const hasExactFee = !!feeOrChargeId;
   const paymentIntentId = booking.stripePaymentIntentId;
-  const refundCents = officeRefundCents(ticket);
+  const refundCents = ticket.priceCents;
+  const keepsFee = ticket.bookingFeeCents > 0;
 
   // The refund is recorded before Stripe is asked, so it can't be lost or
   // sent twice (row 10). The move is conditional, so a second submit queues
@@ -77,11 +71,13 @@ export async function refundTicket(
         stripeAccount: booking.stripeAccountId,
         amountCents: refundCents,
         reason: "admin_ticket_refund",
-        refundApplicationFee: !hasExactFee,
+        refundApplicationFee: !keepsFee && !hasExactFee,
         metadata: { ticketId },
       }),
     ];
-    if (hasExactFee) {
+    if (keepsFee) {
+      await keepFeesOnRefund(tx, operatorId, moved.map((t) => t.id));
+    } else if (hasExactFee) {
       ids.push(
         await queueFeeRefund(tx, {
           ctx,
@@ -100,7 +96,7 @@ export async function refundTicket(
       targetTable: "tickets",
       targetId: ticketId,
       before: { status: "live" },
-      after: { status: "refunded", refundCents, bookingId: booking.id, commandIds: ids },
+      after: { status: "refunded", refundCents, feeKept: keepsFee, bookingId: booking.id, commandIds: ids },
     });
     return ids;
   });

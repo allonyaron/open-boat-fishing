@@ -11,6 +11,12 @@ import { bookingItems, tickets } from "@openboat/db";
  */
 export const isLive: SQL = and(eq(tickets.status, "live"), eq(tickets.voided, false))!;
 
+/** A ticket the office refunded without its booking fee, whose fee the platform kept (row 36, keepFeesOnRefund). */
+export const feeKeptOnRefund: SQL = and(eq(tickets.status, "refunded"), eq(tickets.feeStatus, "earned"))!;
+
+/** A fee the platform earned: on a live ticket once its trip settled, or kept on an office refund. */
+export const feeEarned: SQL = or(and(eq(tickets.feeStatus, "earned"), isLive), feeKeptOnRefund)!;
+
 /**
  * Takes a seat out of trip inventory. Capacity floors count these.
  * - live, or held by an unpaid booking. A held ticket keeps its seat after the

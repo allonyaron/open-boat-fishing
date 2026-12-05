@@ -422,6 +422,31 @@ describe("trip cancel settles every booking on the trip (row 9)", () => {
     );
   });
 
+  it("refunds exact amounts, not everything left, once the office kept a fee on this booking (row 36)", async () => {
+    const tripId = await seedFreshTrip("scheduled", 18);
+    const { bookingId, piId } = await seedBookingOn("confirmed", [
+      { tripId, tickets: [{ priceCents: 16000, bookingFeeCents: 641 }, { priceCents: 16000, bookingFeeCents: 640 }] },
+    ]);
+    // The office refunded one ticket earlier and the platform kept its fee.
+    const [first] = await testDb.select({ id: tickets.id }).from(tickets).where(eq(tickets.bookingId, bookingId)).limit(1);
+    await testDb
+      .update(tickets)
+      .set({ status: "refunded", voided: true, feeStatus: "earned" })
+      .where(eq(tickets.id, first.id));
+
+    const { POST } = await import("@/app/api/admin/trips/[tripId]/cancel/route");
+    await POST(postReq(tripId), { params: { tripId } });
+    const remaining = (await testDb.select().from(tickets).where(eq(tickets.bookingId, bookingId))).find(
+      (t) => t.id !== first.id,
+    )!;
+    // Only the last ticket's fare and fee share; the kept booking fee stays with the operator.
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_intent: piId, amount: 16000 + remaining.bookingFeeCents }),
+      expect.anything(),
+    );
+    expect(await bookingStatus(bookingId)).toBe("cancelled");
+  });
+
   it("doesn't refund again a ticket refunded on its own earlier (P4-2)", async () => {
     const tripId = await seedFreshTrip("scheduled", 19);
     const otherTripId = await seedFreshTrip("scheduled", 19);
@@ -531,5 +556,9 @@ describe("planBookingRefund", () => {
     const { planBookingRefund } = await import("@/lib/bookings/cancel-trip");
     expect(planBookingRefund([6800, 6120], 1)).toEqual({ amountCents: 12920 });
     expect(planBookingRefund([0], 1)).toBeNull();
+  });
+  it("refunds just the tickets' price when the booking kept a fee, even with none left (row 36)", async () => {
+    const { planBookingRefund } = await import("@/lib/bookings/cancel-trip");
+    expect(planBookingRefund([6800, 6120], 0, { exact: true })).toEqual({ amountCents: 12920 });
   });
 });

@@ -1,9 +1,9 @@
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { sendPushToEmails } from "@/lib/push";
 import { bookingItems, bookings, payments, products, tickets, trips, vessels } from "@openboat/db";
 import { moveTickets } from "@/lib/tickets/lifecycle";
-import { holdsSeat } from "@/lib/tickets/queries";
+import { feeKeptOnRefund, holdsSeat } from "@/lib/tickets/queries";
 import { giveBackSeatsForTickets } from "@/lib/inventory/seats";
 import { transitionTrips } from "@/lib/trips/status";
 import { transitionBookings } from "./status";
@@ -40,11 +40,18 @@ export type PlannedRefund = { amountCents: number | null } | null;
  * The refund for a paid booking whose tickets on a cancelled trip were just
  * refunded. `paidCents` are those tickets' prices; `ticketsLeft` counts the
  * booking's tickets still holding a seat (live or disputed) after the move.
+ * `exact` refunds just those tickets even when none is left: the booking
+ * kept a fee on an earlier office refund (row 36), which "everything left"
+ * would hand back out of the operator's account.
  * Exported for tests.
  */
-export function planBookingRefund(paidCents: number[], ticketsLeft: number): PlannedRefund {
+export function planBookingRefund(
+  paidCents: number[],
+  ticketsLeft: number,
+  { exact = false }: { exact?: boolean } = {},
+): PlannedRefund {
   if (paidCents.length === 0) return null;
-  if (ticketsLeft === 0) return { amountCents: null };
+  if (ticketsLeft === 0 && !exact) return { amountCents: null };
   const cents = paidCents.reduce((sum, c) => sum + c, 0);
   return cents > 0 ? { amountCents: cents } : null;
 }
@@ -143,9 +150,14 @@ async function settleBooking(
     .from(tickets)
     .where(and(eq(tickets.bookingId, bookingId), eq(tickets.operatorId, operatorId), holdsSeat));
 
+  const [kept] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(tickets)
+    .where(and(eq(tickets.bookingId, bookingId), eq(tickets.operatorId, operatorId), feeKeptOnRefund));
   const plan = planBookingRefund(
     paid.map((t) => t.priceCents + t.bookingFeeCents),
     left.length,
+    { exact: (kept?.n ?? 0) > 0 },
   );
   // Exactly these tickets' platform fees are refunded, from the platform, as
   // the office ticket refund does (row 32): by the fee's id or, until the

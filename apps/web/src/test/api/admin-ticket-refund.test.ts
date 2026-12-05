@@ -192,18 +192,32 @@ describe("POST /api/admin/tickets/[ticketId]/refund", () => {
     expect(tripAfter.seatsRemaining).toBe(tripBefore.seatsRemaining + 1);
   });
 
-  it("refunds the fare and the $1.50 of a booking fee added on top, not the card processing (row 36)", async () => {
+  it("refunds the fare only when a booking fee was added on top, and the platform keeps its $1.50 (row 36)", async () => {
+    const earned = async () => {
+      const { GET } = await import("@/app/api/admin/revenue/route");
+      const res = await GET(new NextRequest("http://localhost/api/admin/revenue?from=2000-01-01&to=2099-12-31"));
+      return (await res.json()).totals.earnedCents as number;
+    };
+    const earnedBefore = await earned();
     // $100 fare + $4.53 booking fee: $1.50 platform fee + $3.03 card processing.
     const { ticketId } = await seedRefundableBooking({ bookingFeeCents: 453 });
+    vi.mocked(stripe.applicationFees.createRefund).mockClear();
 
     const { POST } = await import("@/app/api/admin/tickets/[ticketId]/refund/route");
     const res = await POST(postReq(ticketId), { params: { ticketId } });
     expect(res.status).toBe(200);
-    expect((await res.json()).refundedCents).toBe(10150);
-    expect(stripe.refunds.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ amount: 10150, metadata: expect.objectContaining({ ticketId }) }),
-      expect.anything(),
-    );
+    expect((await res.json()).refundedCents).toBe(10000);
+    const params = vi.mocked(stripe.refunds.create).mock.lastCall![0]!;
+    expect(params).toMatchObject({ amount: 10000, metadata: expect.objectContaining({ ticketId }) });
+    expect(params.refund_application_fee).toBeFalsy();
+    expect(stripe.applicationFees.createRefund).not.toHaveBeenCalled();
+
+    const [row] = await testDb.select().from(tickets).where(eq(tickets.id, ticketId));
+    expect(row).toMatchObject({ status: "refunded", feeStatus: "earned" });
+    const [audit] = await auditRowsFor("tickets", ticketId);
+    expect(audit.after).toMatchObject({ refundCents: 10000, feeKept: true });
+    // The kept fee is platform revenue.
+    expect(await earned()).toBe(earnedBefore + 150);
   });
 
   it("refunds the ticket and queues the money when Stripe is unreachable", async () => {

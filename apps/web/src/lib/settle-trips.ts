@@ -63,6 +63,27 @@ export async function settleTrips(operatorId: string): Promise<{ settled: number
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
+ * Keeps the platform's fee on tickets the office just refunded when a booking
+ * fee was added on top (row 36): the booking fee isn't refunded, so the fee
+ * is earned at once instead of reversed. A refunded ticket can't move again,
+ * so nothing else changes it.
+ */
+export async function keepFeesOnRefund(tx: Tx, operatorId: string, ticketIds: string[]): Promise<void> {
+  if (ticketIds.length === 0) return;
+  await tx
+    .update(tickets)
+    .set({ feeStatus: "earned" })
+    .where(
+      and(
+        eq(tickets.operatorId, operatorId),
+        inArray(tickets.id, ticketIds),
+        eq(tickets.status, "refunded"),
+        eq(tickets.feeStatus, "reversed"),
+      ),
+    );
+}
+
+/**
  * Earns the fee on these tickets if their trip has already sailed. For a
  * ticket that comes back into service after its trip settled (a chargeback
  * won after the trip), which settleTrips will never visit again.

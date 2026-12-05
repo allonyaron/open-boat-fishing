@@ -8,7 +8,6 @@ import { chargebackState } from "@/lib/disputes/list";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { isTicketLive, type TicketStatus } from "@/lib/tickets/status";
 import { InventoryError, setTripCapacity } from "@/lib/inventory/seats";
-import { officeRefundCents } from "@/lib/bookings/refund-ticket";
 
 /**
  * What a booking's live tickets paid: each ticket's priceCents is its share
@@ -111,8 +110,6 @@ export async function GET(req: NextRequest, { params }: { params: { tripId: stri
         id: t.id,
         ticketType: t.ticketType,
         priceCents: t.priceCents,
-        // What the office's refund of this ticket pays back (row 36).
-        refundCents: officeRefundCents(t),
         feeAmountCents: t.feeAmountCents,
         feeStatus: t.feeStatus,
         status: t.status,

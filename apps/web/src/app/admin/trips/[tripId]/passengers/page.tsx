@@ -400,7 +400,7 @@ export default function PassengerListPage() {
               disabled={!!busyTicket}
               onClick={() => refundTarget && submitRefund(refundTarget.ticket.id)}
             >
-              Refund this ticket{refundTarget ? ` · ${fmtMoney(refundTarget.ticket.refundCents)}` : ""}
+              Refund this ticket{refundTarget ? ` · ${fmtMoney(refundTarget.ticket.priceCents)}` : ""}
             </Button>
           </>
         }
@@ -413,7 +413,7 @@ export default function PassengerListPage() {
                 : ticketLabel(refundTarget.ticket)
             }
             sub={`Booking ${refundTarget.booking.confirmationCode} · ${bookingName(refundTarget.booking)}`}
-            aside={fmtMoney(refundTarget.ticket.refundCents)}
+            aside={fmtMoney(refundTarget.ticket.priceCents)}
           />
         )}
         <CautionBox>

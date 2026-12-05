@@ -132,10 +132,9 @@ export default async function TermsPage() {
                 A booking fee is added to the ticket prices at checkout and shown as its own line
                 before you pay. It covers the $1.50 per ticket the operator pays to the booking
                 platform and the cost of card processing, and it is the same whichever card you pay
-                with. If the operator cancels a trip, the booking fee for those tickets is refunded
-                in full. If a ticket is refunded for any other reason, its price and $1.50 of its
-                booking fee are refunded; the card processing part is not, because the card
-                processor keeps it.
+                with. The booking fee is not refundable unless the operator cancels: if the operator
+                cancels a trip, the booking fee for those tickets is refunded in full; if a ticket
+                is refunded for any other reason, its price is refunded but not its booking fee.
               </p>
             ) : (
               <p className="text-muted">
