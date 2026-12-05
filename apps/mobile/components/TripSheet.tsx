@@ -18,6 +18,7 @@ export function TripSheet({
   visible,
   lines,
   tripTotal,
+  bookingFeeAdded,
   onAdjust,
   onClose,
   onHold,
@@ -27,6 +28,11 @@ export function TripSheet({
   lines: AppCartLine[];
   /** This trip's total from the server quote ("…" while it loads). */
   tripTotal: string;
+  /**
+   * The operator adds a booking fee at checkout (row 36). It is worked out
+   * once for the whole cart, so this trip's figure is a subtotal.
+   */
+  bookingFeeAdded: boolean;
   onAdjust: (trip: Trip, ticketType: string, delta: number) => void;
   onClose: () => void;
   onHold: () => void;
@@ -93,9 +99,10 @@ export function TripSheet({
         </View>
 
         <View style={s.totalBar}>
-          <Text style={s.totalLabel}>TOTAL</Text>
+          <Text style={s.totalLabel}>{bookingFeeAdded ? "SUBTOTAL" : "TOTAL"}</Text>
           <Text style={s.totalValue}>{hasSeats ? tripTotal : dollars(0)}</Text>
         </View>
+        {bookingFeeAdded && <Text style={s.feeNote}>+ BOOKING FEE, SHOWN BEFORE YOU PAY</Text>}
         <View style={{ height: 16 }} />
       </ScrollView>
 
@@ -192,6 +199,14 @@ const s = StyleSheet.create({
     color: color.inkOnDark3,
   },
   totalValue: { fontFamily: font.monoBold, fontSize: 20, color: color.white },
+  feeNote: {
+    fontFamily: font.monoSemibold,
+    fontSize: 10,
+    letterSpacing: ls(10, tracking.label),
+    color: color.ink3,
+    marginTop: 6,
+    marginHorizontal: 16,
+  },
   footer: { padding: 16, gap: 8 },
   holdBtn: {
     minHeight: 58,

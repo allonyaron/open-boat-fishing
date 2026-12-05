@@ -256,6 +256,7 @@ export default function TripsScreen() {
         visible={!!activeTrip}
         lines={lines}
         tripTotal={activeLineTotal}
+        bookingFeeAdded={(shown?.bookingFeeCents ?? 0) > 0}
         onAdjust={handleAdjust}
         onClose={() => setActiveTrip(null)}
         onHold={handleHold}
