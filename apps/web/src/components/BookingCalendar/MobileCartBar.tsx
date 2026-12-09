@@ -141,6 +141,7 @@ export function MobileCartBar({
             {hasSeats && quote.discountCents > 0 && (
               <span style={{ color: "#186a4a" }}> · GROUP −{dollars(quote.discountCents)}</span>
             )}
+            {hasSeats && quote.bookingFeeCents > 0 && <span> · INCL. {dollars(quote.bookingFeeCents)} FEE</span>}
           </div>
           <div
             className="font-archivo font-bold"

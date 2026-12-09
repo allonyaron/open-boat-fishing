@@ -108,10 +108,11 @@ export async function POST(req: NextRequest) {
   let totalCents: number;
   let ticketCount: number;
   let groupDiscountCents: number;
+  let bookingFeeCents: number;
   let holdExpiresAt: Date;
 
   try {
-    ({ booking, totalCents, ticketCount, groupDiscountCents, holdExpiresAt } = await db.transaction(
+    ({ booking, totalCents, ticketCount, groupDiscountCents, bookingFeeCents, holdExpiresAt } = await db.transaction(
       async (tx) => {
         // Locked in id order, so concurrent multi-trip carts can't deadlock.
         const tripRows = await tx
@@ -125,8 +126,9 @@ export async function POST(req: NextRequest) {
         const now = new Date();
         assertCartBookable(cart, tripRows, operator.onlineCutoffMinutes, now);
 
-        const priced = priceCart(cart, tripRows, await loadPriceBook(operator.id, tripRows, tx));
-        const { totalCents, ticketCount, feeCents: platformFeeCents } = priced;
+        const priced = priceCart(cart, tripRows, await loadPriceBook(operator.id, tripRows, tx), operator);
+        // totalCents is the fares plus any booking fee (row 36): the amount charged.
+        const { totalCents, ticketCount, feeCents: platformFeeCents, bookingFeeCents } = priced;
         const groupDiscountCents = priced.discountCents;
 
         // Hold window: 10 min when any trip is near-full (<4 seats or <15% capacity),
@@ -153,6 +155,7 @@ export async function POST(req: NextRequest) {
             totalCents,
             platformFeeCents,
             groupDiscountCents,
+            bookingFeeCents,
             stripeAccountId,
             customerName: customerName ?? null,
             customerEmail,
@@ -187,8 +190,9 @@ export async function POST(req: NextRequest) {
             })
             .returning();
 
-          // priceCents is what this ticket's share of the charge is (a refund
-          // pays it back); listPriceCents is the fare shown.
+          // priceCents is what this ticket's fare came to (a refund pays it
+          // back); listPriceCents is the fare shown; bookingFeeCents is its
+          // share of any booking fee.
           const ticketValues = line.tickets.map((t) => {
             const id = randomUUID();
             return {
@@ -200,6 +204,7 @@ export async function POST(req: NextRequest) {
               priceCents: t.netCents,
               listPriceCents: t.listCents,
               feeAmountCents: t.feeCents,
+              bookingFeeCents: t.bookingFeeCents,
               feeStatus: "held" as const,
               // Takes the seat but can't board until payment_intent.succeeded
               // makes it live (lib/tickets).
@@ -213,7 +218,7 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        return { booking, totalCents, ticketCount, groupDiscountCents, holdExpiresAt };
+        return { booking, totalCents, ticketCount, groupDiscountCents, bookingFeeCents, holdExpiresAt };
       },
     ));
   } catch (err: unknown) {
@@ -265,6 +270,7 @@ export async function POST(req: NextRequest) {
     totalCents,
     ticketCount,
     groupDiscountCents,
+    bookingFeeCents,
     holdExpiresAt: holdExpiresAt.toISOString(),
     // Required by extend-hold, contact and release on this booking. Timed from
     // this request's clock, not booking.createdAt: that column has no time

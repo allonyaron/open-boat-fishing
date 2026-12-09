@@ -290,10 +290,20 @@ export function CartClient({ operatorName }: { operatorName: string }) {
           </div>
         )}
 
+        {quote.bookingFeeCents > 0 && (
+          <div
+            className="flex items-center justify-between font-plex-mono"
+            style={{ marginTop: quote.discountCents > 0 ? 0 : 16, padding: "12px 16px", background: "#fff", boxShadow: "inset 0 0 0 1px #cdd6da", color: "#41565f", fontSize: 13, fontWeight: 600, letterSpacing: ".1em", opacity: quote.updating ? 0.5 : 1 }}
+          >
+            <span>BOOKING FEE</span>
+            <span>+{dollars(quote.bookingFeeCents)}</span>
+          </div>
+        )}
+
         {/* Order total */}
         <div
           className="bg-hull flex items-center justify-between"
-          style={{ marginTop: quote.discountCents > 0 ? 0 : 16, padding: "18px 16px" }}
+          style={{ marginTop: quote.discountCents > 0 || quote.bookingFeeCents > 0 ? 0 : 16, padding: "18px 16px" }}
         >
           <span className="font-plex-mono" style={{ fontSize: 11, letterSpacing: ".16em", color: "#c9d6dd", fontWeight: 500 }}>
             ORDER TOTAL · {totalTickets} {totalTickets === 1 ? "TICKET" : "TICKETS"}

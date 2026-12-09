@@ -370,6 +370,12 @@ export default function CheckoutScreen() {
                 <Text style={s.discountAmount}>−{dollars(shown!.discountCents)}</Text>
               </View>
             )}
+            {(shown?.bookingFeeCents ?? 0) > 0 && (
+              <View style={s.discountRow}>
+                <Text style={[s.discountLabel, s.feeText]}>Booking fee</Text>
+                <Text style={[s.discountAmount, s.feeText]}>{dollars(shown!.bookingFeeCents!)}</Text>
+              </View>
+            )}
             <View style={s.totalRow}>
               <Text style={s.totalLabel}>TOTAL</Text>
               <Text style={s.totalAmount}>{totalCents !== null ? dollars(totalCents) : "…"}</Text>
@@ -463,6 +469,7 @@ const s = StyleSheet.create({
   },
   discountLabel: { fontFamily: font.sansSemibold, fontSize: 14, color: color.greenOpen },
   discountAmount: { fontFamily: font.monoSemibold, fontSize: 14, color: color.greenOpen },
+  feeText: { color: color.ink2 },
   notice: { fontFamily: font.sansSemibold, fontSize: 14, color: color.hull, marginBottom: 6 },
   appBar: {
     height: 54,

@@ -5,11 +5,17 @@ import {
   type PriceBook,
   type PricingTrip,
   PricingError,
-  priceCart,
+  bookingFeeFor,
+  cardProcessingCents,
+  priceCart as priceCartWith,
   resolveTripPrices,
 } from "@/lib/bookings/price-cart";
 
 const VESSEL_A = "vessel-a";
+
+// Fees included (every operator's behavior before row 36) unless a test says otherwise.
+const priceCart = (cart: CartInput, trips: PricingTrip[], b: PriceBook) =>
+  priceCartWith(cart, trips, b, { feesIncluded: true });
 const VESSEL_B = "vessel-b";
 
 function trip(id: string, over: Partial<PricingTrip> = {}): PricingTrip {
@@ -285,5 +291,76 @@ describe("resolveTripPrices", () => {
       { ticketType: "adult", priceCents: 6800 },
       { ticketType: "child", priceCents: 4000 },
     ]);
+  });
+});
+
+describe("booking fee (fees not included, row 36)", () => {
+  const notIncluded = (cart: CartInput, trips: PricingTrip[], b: PriceBook) =>
+    priceCartWith(cart, trips, b, { feesIncluded: false });
+
+  // What the operator keeps of a charge: Stripe's 2.9% (rounded) + 30¢ and the
+  // platform's fee come out of it.
+  function operatorKeeps(chargeCents: number, platformFeeCents: number) {
+    return chargeCents - Math.round(chargeCents * 0.029) - 30 - platformFeeCents;
+  }
+
+  it("estimates Stripe's fee at 2.9% + 30¢", () => {
+    expect(cardProcessingCents(16664)).toBe(513);
+    expect(cardProcessingCents(16000)).toBe(494);
+  });
+
+  it("grosses up the whole cart once", () => {
+    expect(bookingFeeFor(16000, 1)).toBe(664);
+    expect(bookingFeeFor(4 * 4000, 4)).toBe(1127);
+  });
+
+  it("leaves the operator the full fare at Stripe's standard rate", () => {
+    for (let fares = 100; fares <= 200_000; fares += 137) {
+      for (const n of [1, 2, 5, 29]) {
+        const fee = bookingFeeFor(fares, n);
+        expect(operatorKeeps(fares + fee, n * PLATFORM_FEE_CENTS)).toBeGreaterThanOrEqual(fares);
+        // ...and no more than a cent over: the fee is the smallest that does it.
+        expect(operatorKeeps(fares + fee - 1, n * PLATFORM_FEE_CENTS)).toBeLessThan(fares + 1);
+      }
+    }
+  });
+
+  it("adds the fee on top and splits it across the tickets", () => {
+    const b = book({ productPrices: [{ productId: "product-1", ticketType: "adult", priceCents: 16000 }] });
+    const priced = notIncluded([{ tripId: "t1", tickets: [{ ticketType: "adult", quantity: 1 }] }], [trip("t1")], b);
+    expect(priced.bookingFeeCents).toBe(664);
+    expect(priced.totalCents).toBe(16664);
+    expect(priced.feeCents).toBe(PLATFORM_FEE_CENTS);
+    expect(priced.lines[0].netCents).toBe(16000);
+    expect(priced.lines[0].tickets[0].bookingFeeCents).toBe(664);
+  });
+
+  it("gives every ticket at least its own $1.50, the rest by net fare", () => {
+    const b = withDiscount(3, 10);
+    const priced = notIncluded(
+      [
+        { tripId: "t1", tickets: [{ ticketType: "adult", quantity: 2 }, { ticketType: "child", quantity: 1 }] },
+        { tripId: "t2", tickets: [{ ticketType: "adult", quantity: 1 }] },
+      ],
+      [trip("t1"), trip("t2", { productId: "product-2", vesselId: VESSEL_B })],
+      b,
+    );
+    const all = priced.lines.flatMap((l) => l.tickets);
+    const fares = all.reduce((s, t) => s + t.netCents, 0);
+    expect(priced.discountCents).toBeGreaterThan(0);
+    expect(priced.bookingFeeCents).toBe(bookingFeeFor(fares, 4));
+    expect(priced.totalCents).toBe(fares + priced.bookingFeeCents);
+    expect(all.reduce((s, t) => s + t.bookingFeeCents, 0)).toBe(priced.bookingFeeCents);
+    for (const t of all) expect(t.bookingFeeCents).toBeGreaterThanOrEqual(PLATFORM_FEE_CENTS);
+    const child = all.find((t) => t.ticketType === "child")!;
+    const adult = all.find((t) => t.ticketType === "adult")!;
+    expect(child.bookingFeeCents).toBeLessThan(adult.bookingFeeCents);
+  });
+
+  it("adds nothing when fees are included", () => {
+    const priced = priceCart([{ tripId: "t1", tickets: [{ ticketType: "adult", quantity: 2 }] }], [trip("t1")], book());
+    expect(priced.bookingFeeCents).toBe(0);
+    expect(priced.totalCents).toBe(13600);
+    expect(priced.lines[0].tickets.every((t) => t.bookingFeeCents === 0)).toBe(true);
   });
 });

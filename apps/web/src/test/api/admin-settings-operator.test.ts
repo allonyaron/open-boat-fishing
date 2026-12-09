@@ -106,6 +106,24 @@ describe("PATCH /api/admin/settings/operator", () => {
     }
   });
 
+  it("switches the booking fee setting, accepting only true or false (row 36)", async () => {
+    const { PATCH } = await import("@/app/api/admin/settings/operator/route");
+    for (const v of ["false", 0, null]) {
+      const res = await PATCH(patchReq("/api/admin/settings/operator", { feesIncluded: v }));
+      expect(res.status).toBe(400);
+    }
+    for (const v of [false, true]) {
+      const res = await PATCH(patchReq("/api/admin/settings/operator", { feesIncluded: v }));
+      expect(res.status).toBe(200);
+      const [row] = await testDb.select().from(operators).where(eq(operators.id, ctx.operatorId));
+      expect(row.feesIncluded).toBe(v);
+    }
+    // The old pair can no longer be set.
+    await PATCH(patchReq("/api/admin/settings/operator", { feeBearer: "operator" }));
+    const [row] = await testDb.select().from(operators).where(eq(operators.id, ctx.operatorId));
+    expect(row.feeBearer).toBe("passenger");
+  });
+
   it("returns 200 and updates contact fields", async () => {
     const { PATCH } = await import("@/app/api/admin/settings/operator/route");
     const res = await PATCH(

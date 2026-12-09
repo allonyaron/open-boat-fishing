@@ -131,6 +131,7 @@ function OrderCard({
   chargeCents: number | null;
 }) {
   const discountCents = quote?.discountCents ?? 0;
+  const bookingFeeCents = quote?.bookingFeeCents ?? 0;
   return (
     <div style={{ background: "#fff", border: "1px solid #cdd6da", marginTop: 14 }}>
       {items.map((item) => {
@@ -167,6 +168,21 @@ function OrderCard({
           <span style={{ fontFamily: "var(--font-archivo)", fontSize: 16, fontWeight: 700 }}>Group discount</span>
           <span style={{ fontFamily: "var(--font-ibm-plex-mono)", fontSize: 18, fontWeight: 600, whiteSpace: "nowrap" }}>
             −{dollars(discountCents)}
+          </span>
+        </div>
+      )}
+      {bookingFeeCents > 0 && (
+        <div
+          style={{ padding: "14px 20px", borderBottom: "1px solid #e3e9eb", display: "flex", justifyContent: "space-between", gap: 16 }}
+        >
+          <div>
+            <div style={{ fontFamily: "var(--font-archivo)", fontSize: 16, fontWeight: 700 }}>Booking fee</div>
+            <div style={{ fontFamily: "var(--font-archivo)", fontSize: 13, color: "#41565f", marginTop: 2 }}>
+              Booking and card processing
+            </div>
+          </div>
+          <span style={{ fontFamily: "var(--font-ibm-plex-mono)", fontSize: 18, fontWeight: 600, whiteSpace: "nowrap" }}>
+            {dollars(bookingFeeCents)}
           </span>
         </div>
       )}

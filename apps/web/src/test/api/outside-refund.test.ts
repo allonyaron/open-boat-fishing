@@ -162,6 +162,17 @@ describe("markOutsideRefund", () => {
     expect(booking.status).toBe("cancelled");
   });
 
+  it("lets one ticket account for its share of a booking fee the Dashboard refund included (row 36)", async () => {
+    for (const [tag, refunded] of [["or_fee_all", 10469], ["or_fee_fare", 10000]] as const) {
+      const s = await seedPartialRefund(tag);
+      await testDb.update(tickets).set({ bookingFeeCents: 469 }).where(eq(tickets.bookingId, s.bookingId));
+      dashboardRefunds(refunded);
+      const result = await markOutsideRefund(stripeTestCtx, { operatorId: ctx.operatorId, eventId: s.eventId, ticketId: s.first });
+      // Nothing is left over for a second ticket, so the item is done.
+      expect(result).toMatchObject({ kind: "marked", resolved: true, bookingCancelled: false });
+    }
+  });
+
   it("refuses a ticket from another booking", async () => {
     const s = await seedPartialRefund("or_other");
     const elsewhere = await seedBooking(ctx, { status: "confirmed", ticketStatus: "live" });

@@ -126,12 +126,24 @@ export default async function TermsPage() {
             <h2 className="font-grotesk text-18 font-semibold text-ink mb-2">
               8. Booking Fee
             </h2>
-            <p className="text-muted">
-              Each ticket price includes a $1.50 booking fee, which the operator pays to the booking
-              platform. It is not added on top of the price shown, and there is no separate card
-              processing charge: the operator pays its own card processing costs. When a ticket is
-              refunded, the booking fee is refunded with it.
-            </p>
+            {/* The operator's setting (row 36): fees in the fare, or one booking fee on top. */}
+            {operator && !operator.feesIncluded ? (
+              <p className="text-muted">
+                A booking fee is added to the ticket prices at checkout and shown as its own line
+                before you pay. It covers the $1.50 per ticket the operator pays to the booking
+                platform and the cost of card processing, and it is the same whichever card you pay
+                with. The booking fee is not refundable unless the operator cancels: if the operator
+                cancels a trip, the booking fee for those tickets is refunded in full; if a ticket
+                is refunded for any other reason, its price is refunded but not its booking fee.
+              </p>
+            ) : (
+              <p className="text-muted">
+                Each ticket price includes a $1.50 booking fee, which the operator pays to the
+                booking platform. It is not added on top of the price shown, and there is no
+                separate card processing charge: the operator pays its own card processing costs.
+                When a ticket is refunded, the booking fee is refunded with it.
+              </p>
+            )}
           </section>
 
           <section>

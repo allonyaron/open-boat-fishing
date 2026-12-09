@@ -284,6 +284,7 @@ describe("POST /api/bookings — success", () => {
     expect(booking.customerEmail).toBe("buyer@example.com");
     expect(booking.totalCents).toBe(20000);
     expect(booking.platformFeeCents).toBe(300); // 2 × $1.50
+    expect(booking.bookingFeeCents).toBe(0); // fees included (the default)
 
     const items = await testDb
       .select()
@@ -319,6 +320,59 @@ describe("POST /api/bookings — success", () => {
     // Should be close to 60 min (between 55 and 65 to account for test timing)
     expect(diffMin).toBeGreaterThan(55);
     expect(diffMin).toBeLessThan(65);
+  });
+});
+
+describe("POST /api/bookings — booking fee added at checkout (row 36)", () => {
+  let bookingId: string;
+
+  beforeAll(async () => {
+    await testDb.update(operators).set({ feesIncluded: false }).where(eq(operators.id, ctx.operatorId));
+  });
+
+  afterAll(async () => {
+    await testDb.update(operators).set({ feesIncluded: true }).where(eq(operators.id, ctx.operatorId));
+    if (bookingId) {
+      await testDb.delete(tickets).where(eq(tickets.bookingId, bookingId));
+      await testDb.delete(bookingItems).where(eq(bookingItems.bookingId, bookingId));
+      await testDb.delete(bookings).where(eq(bookings.id, bookingId));
+    }
+    await testDb.update(trips).set({ seatsRemaining: 20 }).where(eq(trips.id, ctx.tripId));
+  });
+
+  it("charges the fares plus the booking fee; the platform still takes exactly $1.50 a ticket", async () => {
+    const res = await POST(
+      postReq(
+        {
+          customerEmail: "fee@example.com",
+          cart: [{ tripId: ctx.tripId, tickets: [{ ticketType: "adult", quantity: 2 }] }],
+        },
+        ctx.operatorId,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    bookingId = body.bookingId;
+    // ceil((2 × $100 + 2 × $1.50 + 30¢) / 0.971) = $209.38.
+    expect(body.bookingFeeCents).toBe(938);
+    expect(body.totalCents).toBe(20938);
+
+    const params = vi.mocked(stripe.paymentIntents.create).mock.lastCall![0]!;
+    expect(params.amount).toBe(20938);
+    expect(params.application_fee_amount).toBe(300);
+
+    const [booking] = await testDb.select().from(bookings).where(eq(bookings.id, bookingId));
+    // payment_intent.succeeded checks pi.amount against this.
+    expect(booking.totalCents).toBe(20938);
+    expect(booking.bookingFeeCents).toBe(938);
+    expect(booking.platformFeeCents).toBe(300);
+
+    const [item] = await testDb.select().from(bookingItems).where(eq(bookingItems.bookingId, bookingId));
+    expect(item.subtotalCents).toBe(20000);
+
+    const rows = await testDb.select().from(tickets).where(eq(tickets.bookingId, bookingId));
+    expect(rows.map((t) => t.priceCents)).toEqual([10000, 10000]);
+    expect(rows.map((t) => t.bookingFeeCents).sort()).toEqual([469, 469]);
   });
 });
 

@@ -201,6 +201,15 @@ export function CartRail({
             <span className="font-semibold">−{dollars(quote.discountCents)}</span>
           </div>
         )}
+        {hasSeats && quote.bookingFeeCents > 0 && (
+          <div
+            className="flex items-baseline justify-between gap-2 mb-2 font-plex-mono text-[13px]"
+            style={{ color: "#41565f", opacity: quote.updating ? 0.5 : 1 }}
+          >
+            <span className="font-semibold tracking-[.12em]">BOOKING FEE</span>
+            <span className="font-semibold">+{dollars(quote.bookingFeeCents)}</span>
+          </div>
+        )}
         <div className="flex items-baseline justify-between gap-2 mb-3">
           <span className="font-plex-mono text-[12px] font-semibold tracking-[.16em]" style={{ color: "#41565f" }}>
             TOTAL

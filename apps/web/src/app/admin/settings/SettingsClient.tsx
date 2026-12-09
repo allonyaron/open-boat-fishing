@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { ClearDemoCustomers } from "@/components/admin/ClearDemoCustomers";
+import { PLATFORM_FEE_CENTS, bookingFeeFor, cardProcessingCents } from "@/lib/bookings/price-cart";
 import {
   Panel,
   Button,
@@ -15,6 +16,7 @@ import {
   ErrorState,
   LoadingState,
   PlusIcon,
+  Segmented,
   BoatDialog,
   TripTypeDialog,
   PersonDialog,
@@ -64,6 +66,7 @@ type Operator = {
   arriveMinutesBefore: number | null;
   cancelWindowHrs: number;
   onlineCutoffMinutes: number;
+  feesIncluded: boolean;
   termsUrl: string | null;
   dockMapsUrl: string | null;
 };
@@ -223,7 +226,7 @@ export default function SettingsClient({ demoMode }: { demoMode: boolean }) {
     }
   }
 
-  async function saveOperatorField(field: keyof Operator, value: string | number | null): Promise<boolean> {
+  async function saveOperatorField(field: keyof Operator, value: string | number | boolean | null): Promise<boolean> {
     const res = await fetch("/api/admin/settings/operator", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -427,7 +430,17 @@ export default function SettingsClient({ demoMode }: { demoMode: boolean }) {
             )}
           </Panel>
 
-          {operator ? <BusinessCard operator={operator} onSaveField={saveOperatorField} /> : <Panel><LoadingState rows={2} /></Panel>}
+          {operator ? (
+            <BusinessCard
+              operator={operator}
+              exampleFareCents={exampleFare(products ?? [])}
+              onSaveField={saveOperatorField}
+            />
+          ) : (
+            <Panel>
+              <LoadingState rows={2} />
+            </Panel>
+          )}
 
           {demoMode && <ClearDemoCustomers />}
         </>
@@ -572,12 +585,20 @@ function TripTypes({ products, onChange }: { products: Product[]; onChange: (p: 
   );
 }
 
+/** The fare the booking-fee example uses: the first active trip's adult fare, else $100. */
+function exampleFare(products: Product[]): number {
+  const p = products.find((x) => x.active && priceOf(x, "adult") > 0);
+  return p ? priceOf(p, "adult") : 10000;
+}
+
 function BusinessCard({
   operator,
+  exampleFareCents,
   onSaveField,
 }: {
   operator: Operator;
-  onSaveField: (field: keyof Operator, value: string | number | null) => Promise<boolean>;
+  exampleFareCents: number;
+  onSaveField: (field: keyof Operator, value: string | number | boolean | null) => Promise<boolean>;
 }) {
   return (
     <Panel id="set-biz" aria-labelledby="sz-h" className="scroll-mt-20">
@@ -624,6 +645,11 @@ function BusinessCard({
           help="Applies to every trip unless the trip sets its own. 0 = sell until departure."
           onSave={onSaveField}
         />
+        <BookingFeesField
+          feesIncluded={operator.feesIncluded}
+          fareCents={exampleFareCents}
+          onSave={(v) => onSaveField("feesIncluded", v)}
+        />
         <AutoSaveField
           label="Refund & cancellation policy link"
           field="termsUrl"
@@ -635,6 +661,69 @@ function BusinessCard({
         />
       </div>
     </Panel>
+  );
+}
+
+/**
+ * One choice (row 36): fees in the fare, or one booking fee added at checkout
+ * that covers the platform's $1.50 a ticket and card processing. The example
+ * uses the same functions checkout prices with.
+ */
+function BookingFeesField({
+  feesIncluded,
+  fareCents,
+  onSave,
+}: {
+  feesIncluded: boolean;
+  fareCents: number;
+  onSave: (feesIncluded: boolean) => Promise<boolean>;
+}) {
+  const [saved, setSaved] = useState(false);
+
+  async function change(v: "included" | "added") {
+    const next = v === "included";
+    if (next === feesIncluded) return;
+    if (!(await onSave(next))) return;
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  }
+
+  const fare = fmtMoney(fareCents);
+  const fee = bookingFeeFor(fareCents, 1);
+  const keepsIncluded = fareCents - PLATFORM_FEE_CENTS - cardProcessingCents(fareCents);
+  return (
+    <div className="min-w-0 col-span-2 max-md:col-span-1">
+      <div className="flex items-baseline justify-between gap-2 mb-1.5">
+        <span id="biz-feesIncluded" className="text-body-sm font-bold">
+          Booking fees
+        </span>
+        <span role="status" className="inline-flex items-center gap-1.5 text-meta font-bold text-ob-go-ink">
+          {saved && (
+            <>
+              <Lamp tone="go" size={8} />
+              Saved
+            </>
+          )}
+        </span>
+      </div>
+      <Segmented
+        label="Booking fees"
+        options={[
+          { value: "included", label: "In the ticket price" },
+          { value: "added", label: "Added at checkout" },
+        ]}
+        value={feesIncluded ? "included" : "added"}
+        onChange={change}
+        fill
+        className="max-w-[480px]"
+      />
+      <HelpText id="biz-feesIncluded-help">
+        {feesIncluded
+          ? `A ${fare} ticket costs the passenger ${fare}. You pay the $1.50 platform fee and card processing out of it and keep about ${fmtMoney(keepsIncluded)}.`
+          : `A ${fare} ticket costs the passenger ${fmtMoney(fareCents + fee)}: the fare plus a ${fmtMoney(fee)} booking fee that covers the $1.50 platform fee and card processing. You keep about ${fare}.`}{" "}
+        “About”: international cards cost a little more to process.
+      </HelpText>
+    </div>
   );
 }
 

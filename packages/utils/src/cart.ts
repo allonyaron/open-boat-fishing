@@ -205,6 +205,13 @@ export type Quote = {
   }[];
   listCents: number;
   discountCents: number;
+  /**
+   * The booking fee added at checkout when the operator's fees aren't
+   * included (row 36), already in totalCents. Absent from servers older than
+   * this field.
+   */
+  bookingFeeCents?: number;
+  /** What is charged: the fares after any discount, plus bookingFeeCents. */
   totalCents: number;
   ticketCount: number;
   /**
