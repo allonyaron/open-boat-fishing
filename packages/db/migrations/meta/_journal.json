@@ -169,6 +169,13 @@
       "when": 1795662726883,
       "tag": "0023_direct_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796064680669,
+      "tag": "0024_booking_fee",
+      "breakpoints": true
     }
   ]
 }

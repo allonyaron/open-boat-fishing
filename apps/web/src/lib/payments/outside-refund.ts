@@ -51,7 +51,7 @@ async function reviewableCharge(operatorId: string, eventId: string) {
   return piId ? { chargeId: charge.id, piId, account: event.account } : null;
 }
 
-/** Cents of ticket price already marked against this charge's outside refunds. */
+/** Cents of this charge's outside refunds already accounted for by marked tickets. */
 async function markedCents(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], operatorId: string, chargeId: string) {
   const [row] = await tx
     .select({ cents: sql<number>`coalesce(sum((${auditLog.after}->>'priceCents')::int), 0)::int` })
@@ -94,13 +94,16 @@ export async function markOutsideRefund(
     if (!payment) return { kind: "not_found" as const };
 
     const [ticket] = await tx
-      .select({ priceCents: tickets.priceCents, feeCents: tickets.feeAmountCents })
+      .select({ priceCents: tickets.priceCents, bookingFeeCents: tickets.bookingFeeCents, feeCents: tickets.feeAmountCents })
       .from(tickets)
       .where(and(eq(tickets.id, ticketId), eq(tickets.bookingId, payment.bookingId), eq(tickets.operatorId, operatorId)));
     if (!ticket) return { kind: "not_refundable" as const };
 
     const leftCents = outsideCents - (await markedCents(tx, operatorId, found.chargeId));
     if (ticket.priceCents > leftCents) return { kind: "over_amount" as const, leftCents: Math.max(leftCents, 0) };
+    // The refund covers at least the fare; it may also have returned some or
+    // all of the ticket's booking fee (row 36), which this ticket accounts for.
+    const coveredCents = Math.min(ticket.priceCents + ticket.bookingFeeCents, leftCents);
 
     const moved = await moveTickets(tx, { operatorId, ticketIds: [ticketId] }, "live", "refunded");
     if (moved.length === 0) return { kind: "not_refundable" as const };
@@ -139,7 +142,8 @@ export async function markOutsideRefund(
       after: {
         status: "refunded",
         chargeId: found.chargeId,
-        priceCents: ticket.priceCents,
+        // What markedCents sums: the outside refunds this ticket accounts for.
+        priceCents: coveredCents,
         eventId,
         bookingId: payment.bookingId,
         feeCommandId,
@@ -147,7 +151,7 @@ export async function markOutsideRefund(
     });
 
     // Every outside-refunded dollar is now on a ticket: nothing left to review.
-    const resolved = ticket.priceCents >= leftCents;
+    const resolved = coveredCents >= leftCents;
     if (resolved) {
       await tx
         .update(stripeEvents)

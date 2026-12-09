@@ -20,6 +20,8 @@ export default function CartScreen() {
     return fare ? dollars(fare.listCents) : "…";
   };
   const discountCents = shown?.discountCents ?? 0;
+  // Added on top when the operator's fees aren't included (row 36); already in the total.
+  const bookingFeeCents = shown?.bookingFeeCents ?? 0;
   const total = shown ? dollars(shown.totalCents) : quote.status === "error" ? "—" : "…";
 
   return (
@@ -86,6 +88,12 @@ export default function CartScreen() {
             <Text style={[s.discountText, updating && s.updating]}>−{dollars(discountCents)}</Text>
           </View>
         )}
+        {bookingFeeCents > 0 && (
+          <View style={s.discountRow}>
+            <Text style={[s.discountText, s.feeText]}>BOOKING FEE</Text>
+            <Text style={[s.discountText, s.feeText, updating && s.updating]}>+{dollars(bookingFeeCents)}</Text>
+          </View>
+        )}
         <View style={s.totalBar}>
           <View>
             <Text style={s.totalLabel}>TOTAL DUE TODAY · {totalSeats} SEAT{totalSeats === 1 ? "" : "S"}</Text>
@@ -148,6 +156,7 @@ const s = StyleSheet.create({
     backgroundColor: color.white,
   },
   discountText: { fontFamily: font.monoSemibold, fontSize: 12, letterSpacing: ls(12, tracking.label), color: color.greenOpen },
+  feeText: { color: color.ink2 },
   quoteError: { fontFamily: font.sansSemibold, fontSize: 13, color: color.orangeInk, paddingHorizontal: space.gutter, paddingTop: 6 },
   emptyText: { fontFamily: font.sans, fontSize: 15, color: color.ink3, textAlign: "center", paddingTop: 40 },
   tripCard: { flexDirection: "row", backgroundColor: color.white, borderWidth: 1, borderColor: color.rule },

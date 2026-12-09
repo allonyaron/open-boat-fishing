@@ -28,7 +28,7 @@ export async function PATCH(req: NextRequest) {
 
   const allowed = [
     "name", "emailFrom", "emailDomain", "phone", "dockAddress", "dockMapsUrl",
-    "arriveMinutesBefore", "termsUrl", "twilioFromNumber", "feeBearer", "feeDisplay",
+    "arriveMinutesBefore", "termsUrl", "twilioFromNumber", "feesIncluded",
     "cancelWindowHrs", "settleGraceHrs", "onlineCutoffMinutes",
   ] as const;
 
@@ -48,6 +48,8 @@ export async function PATCH(req: NextRequest) {
       patch.arriveMinutesBefore = n;
     }
   }
+  if ("feesIncluded" in patch && typeof patch.feesIncluded !== "boolean")
+    return NextResponse.json({ error: "feesIncluded must be true or false" }, { status: 400 });
   if ("cancelWindowHrs" in patch) {
     const v = Number(patch.cancelWindowHrs);
     if (!Number.isInteger(v) || v < 0)

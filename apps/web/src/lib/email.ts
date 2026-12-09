@@ -24,6 +24,8 @@ type BookingEmailParams = {
   /** The boarding passes' full URL, booking key included. */
   boardingUrl: string;
   totalCents: number;
+  /** Paid on top of the fares when the operator's fees aren't included (row 36); 0 otherwise. */
+  bookingFeeCents: number;
   ticketLines: TicketLine[];
   fromAddress: string;
 };
@@ -85,6 +87,18 @@ function buildHtml(p: BookingEmailParams): string {
             <!-- Ticket list -->
             <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
               ${ticketRows}
+              ${
+                p.bookingFeeCents > 0
+                  ? `<tr>
+                <td colspan="2" style="padding:10px 0;border-bottom:1px solid #e5e7eb;font-size:14px;color:#111827;">
+                  Booking fee
+                </td>
+                <td style="padding:10px 0 10px 16px;border-bottom:1px solid #e5e7eb;font-size:14px;color:#111827;text-align:right;white-space:nowrap;">
+                  ${fmt(p.bookingFeeCents)}
+                </td>
+              </tr>`
+                  : ""
+              }
               <tr>
                 <td colspan="2" style="padding:14px 0 0;font-size:15px;font-weight:700;color:#111827;">
                   Total

@@ -126,6 +126,15 @@ export function ConfirmedBookingView({
               <div className="font-plex-mono font-semibold mt-1" style={{ fontSize: 13 }}>{item.subtotalLabel}</div>
             </div>
           ))}
+          {booking.bookingFeeLabel && (
+            <div
+              className="px-5 py-[14px] flex justify-between font-plex-mono"
+              style={{ borderTop: "1px solid #e3e9eb", fontSize: 13, color: "#41565f" }}
+            >
+              <span>Booking fee</span>
+              <span className="font-semibold">{booking.bookingFeeLabel}</span>
+            </div>
+          )}
 
           {/* Actions — stacked full-width on mobile, inline on desktop */}
           <div

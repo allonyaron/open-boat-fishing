@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
 
   try {
     assertCartBookable(cart, tripRows, operator.onlineCutoffMinutes, new Date(), { checkSeats: false });
-    const priced = priceCart(cart, tripRows, await loadPriceBook(operator.id, tripRows));
+    const priced = priceCart(cart, tripRows, await loadPriceBook(operator.id, tripRows), operator);
     return NextResponse.json({
       lines: priced.lines.map((l) => ({
         tripId: l.tripId,
@@ -57,6 +57,8 @@ export async function POST(req: NextRequest) {
       })),
       listCents: priced.listCents,
       discountCents: priced.discountCents,
+      // Added on top when the operator's fees aren't included (row 36); part of totalCents.
+      bookingFeeCents: priced.bookingFeeCents,
       totalCents: priced.totalCents,
       ticketCount: priced.ticketCount,
       // The cancellation terms of this purchase, so the mobile cart says the

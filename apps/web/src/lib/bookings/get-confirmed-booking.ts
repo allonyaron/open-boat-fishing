@@ -34,6 +34,8 @@ export type ConfirmedBooking = {
   berthTime: string | null;
   whatToBring: string[];
   items: ConfirmedTripLine[];
+  /** The booking fee paid on top of the fares (row 36); null when the fees were included. */
+  bookingFeeLabel: string | null;
 };
 
 /**
@@ -123,5 +125,6 @@ export async function getConfirmedBooking(
     berthTime,
     whatToBring: Array.from(whatToBringSet),
     items,
+    bookingFeeLabel: booking.bookingFeeCents > 0 ? dollars(booking.bookingFeeCents) : null,
   };
 }

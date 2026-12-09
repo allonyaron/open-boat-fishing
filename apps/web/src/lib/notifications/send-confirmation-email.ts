@@ -91,6 +91,7 @@ export async function sendConfirmationEmail(
     confirmationCode: booking.confirmationCode,
     boardingUrl: `${env.NEXT_PUBLIC_APP_URL ?? ""}${boardingPassPath(booking.operatorId, bookingId)}`,
     totalCents: booking.totalCents,
+    bookingFeeCents: booking.bookingFeeCents,
     ticketLines,
     fromAddress: operator.emailFrom,
   });

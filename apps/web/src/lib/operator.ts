@@ -31,8 +31,7 @@ export type OperatorContext = Pick<
   | "stripeAccountId"
   | "stripeOnboardingComplete"
   | "termsUrl"
-  | "feeBearer"
-  | "feeDisplay"
+  | "feesIncluded"
   | "cancelWindowHrs"
   | "settleGraceHrs"
   | "onlineCutoffMinutes"
@@ -51,8 +50,7 @@ const operatorContextFields = {
   stripeAccountId: operators.stripeAccountId,
   stripeOnboardingComplete: operators.stripeOnboardingComplete,
   termsUrl: operators.termsUrl,
-  feeBearer: operators.feeBearer,
-  feeDisplay: operators.feeDisplay,
+  feesIncluded: operators.feesIncluded,
   cancelWindowHrs: operators.cancelWindowHrs,
   settleGraceHrs: operators.settleGraceHrs,
   onlineCutoffMinutes: operators.onlineCutoffMinutes,
